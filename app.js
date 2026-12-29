@@ -1,0 +1,47 @@
+/* Casa Roja site. Pages live after the # : #/ , #/rooms , #/room/bath , #/plan , #/materials , #/visit */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],still=matchMedia('(prefers-reduced-motion:reduce)').matches,main=$('#main'),ids=Object.keys(ROOMS);
+let hour=13,seen=0,raf=0;
+/* ---------- home: the sun ---------- */
+const isTall=()=>innerWidth<=800||innerWidth<innerHeight;
+const homeSvg=()=>{const tall=isTall(),t=at(hour,tall);return scene(t,{id:'live',arc:1,hit:1,box:tall?'400 -110 600 1108':'0 0 1400 1000',at:'class="live"'}).replace('xMidYMid slice','xMidYMax meet')};
+function paint(){const el=$('.live');if(!el)return;const t=at(hour,isTall()),n=morph(el,homeSvg());const r=document.documentElement.style;r.setProperty('--w',t.word);r.setProperty('--w2',t.word=='#f6e9d8'?'#0b0504':'#f6e9d8');
+ $('#what').textContent=t.moon?'Drag the moon':'Drag the sun';$('#say').textContent=t.n>.6?'The pool is lit from inside.':t.h>18.5&&!t.moon?'The living room turns orange.':t.h<9&&!t.moon?'Breakfast has stripes across it.':t.n>.2?'The lights come on.':'Concrete, shade and one long pool.';
+ const s=n.querySelector('.hit');for(const[k,v]of Object.entries({tabindex:0,role:'slider','aria-label':'Time of day','aria-valuemin':0,'aria-valuemax':24,'aria-valuenow':+t.h.toFixed(2),'aria-valuetext':t.clock}))s.setAttribute(k,v)}
+function glide(to,ms=1100){cancelAnimationFrame(raf);const from=hour;if(still){hour=((to%24)+24)%24;return paint()}const t0=performance.now(),f=n=>{const u=Math.min(1,Math.max(0,(n-t0)/ms)),e=u<.5?2*u*u:1-2*(1-u)**2;hour=(((from+(to-from)*e)%24)+24)%24;paint();if(u<1&&$('.live'))raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+function sun(){const hero=$('.hero');let on=0,want=null,ask=0;
+ const where=e=>{const m=$('.live').getScreenCTM().inverse(),g=GEO[isTall()?'tall':'wide'];return Math.acos(Math.max(-1,Math.min(1,(g.cx-(e.clientX*m.a+m.e))/g.rx)))/Math.PI};
+ hero.onpointerdown=e=>{if(!e.target.closest('.hit'))return;cancelAnimationFrame(raf);on=1;hero.setPointerCapture(e.pointerId);document.body.classList.add('drag');e.preventDefault();$('.hit').focus({focusVisible:false})};
+ /* past either end the sun sets, and the moon comes up on the other side */
+ hero.onpointermove=e=>{if(!on)return;const p=where(e),moon=hour>=20||hour<6;if(p>.985||p<.015){stop();return glide(p>.5?(moon?30.6:20.9):(moon?(hour<6?-4.6:19.4):5.2),900)}
+  want=moon?(20+p*10)%24:6+p*14;if(!ask)ask=requestAnimationFrame(()=>{ask=0;if(on){hour=want;paint()}})};
+ const stop=()=>{on=0;document.body.classList.remove('drag')};hero.onpointerup=hero.onpointercancel=stop;
+ hero.onkeydown=e=>{const d={ArrowRight:.5,ArrowUp:.5,ArrowLeft:-.5,ArrowDown:-.5}[e.key];if(d&&e.target.closest('.hit')){e.preventDefault();cancelAnimationFrame(raf);hour=(hour+d+24)%24;paint()}}}
+addEventListener('resize',()=>{const el=$('.live');if(el){el.outerHTML=homeSvg();paint()}});
+/* ---------- pages ---------- */
+const card=(k,s)=>`<a class="${s||''}" href="#/room/${k}"><div class="pic">${room(k,at(ROOMS[k][1]))}</div><div class="cap"><h3>${ROOMS[k][0]}</h3><span>${at(ROOMS[k][1]).clock}</span></div></a>`;
+const R4=[7,13,19.5,23],near=new Date,days=[...Array(7)].map((_,i)=>{const d=new Date(near);d.setDate(d.getDate()+i+1);return i?d.toLocaleDateString('en-GB',{weekday:'long'}):'Tomorrow'});
+const V={day:days[2],h:19.5},HRS=[7,10,13,16,19.5,22],say=h=>({7:'Low sun, long shadows.',10:'Bright, and still cool.',13:'High sun, deep shade under the roof.',16:'Warm walls, quiet pool.',19.5:'Orange everything. The one to book.',22:'Bring a jumper. The pool will be lit.'}[h]);
+const plan=()=>{const a=(k,x,y,w,h,f='#942a27',c='#f6e9d8')=>`<a href="#/room/${k}" data-room="${k}" aria-label="${ROOMS[k][0]}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="#f6e9d8" stroke-width="${k=='pool'?0:9}"/><text x="${x+w/2}" y="${y+h/2+9}" text-anchor="middle" fill="${c}">${ROOMS[k][0]}</text></a>`;
+ return`<svg class="plan" viewBox="0 0 600 740" font-family="Inter Tight" font-weight="600" font-size="27">${a('bedroom',8,8,250,210)}${a('bath',258,8,130,210)}${a('study',388,8,204,210)}${a('kitchen',8,218,190,250)}${a('tower',198,218,130,250,'#470f0c')}${a('living',328,218,264,250)}<path d="M352 468H568" stroke="#8fd0c4" stroke-width="11"/><path d="M50 218h70M280 218h70M430 218h70M198 300v70M328 300v70M232 468h62" stroke="#942a27" stroke-width="12"/>${a('pool',8,540,584,190,'#8fd0c4','#0b0504')}</svg>`};
+const pages={
+home:()=>`<section class="hero">${homeSvg()}<div class="low"><span id="say"></span><span id="what"></span></div></section><section class="sec"><div class="lead"><h2>Every room has an hour</h2><p>The house was planned around the sun, so each room is at its best at a different time of day.</p></div><div class="rooms">${card('kitchen')}${card('living')}</div><p style="margin-top:44px"><a class="pill" href="#/rooms">See all seven</a></p></section>`,
+rooms:()=>`<section class="sec" style="padding-top:20px"><div class="lead"><h1>Rooms</h1><p>Seven rooms, each drawn at its best hour. Open one to see it at other times.</p></div><div class="rooms">${card('living')}${card('kitchen')}${card('bedroom','s')}${card('study','s')}${card('bath','s')}${card('tower')}${card('pool')}</div></section>`,
+room:k=>{if(!ROOMS[k])return pages.rooms();const[n,h,p]=ROOMS[k],i=ids.indexOf(k),q=ids[(i+6)%7],z=ids[(i+1)%7];return`<div class="big">${room(k,at(h))}</div><section class="info"><h1>${n}</h1><div><p>${p}</p><div class="chips" style="margin-top:26px">${R4.map(x=>`<button class="pill" data-rh="${x}" data-k="${k}" aria-pressed="${x==h}">${at(x).clock}</button>`).join('')}</div><p style="margin-top:16px" id="best">Best at ${at(h).clock}</p></div></section><div class="next"><a href="#/room/${q}">← ${ROOMS[q][0]}</a><a href="#/room/${z}">${ROOMS[z][0]} →</a></div>`},
+plan:()=>`<section class="two"><div><h1>Plan</h1><div id="note"><p>The house from above: six rooms and one long pool. Choose one to go in.</p></div></div>${plan()}</section>`,
+materials:()=>`<section class="sec" style="padding-top:20px;padding-bottom:0"><div class="lead"><h1>Materials</h1><p>Four of them, used plainly. None is painted, so they change with the light and with age.</p></div></section><section class="mats">${[['wall','Red concrete','The walls and the tower. The colour is mixed in before it’s poured.','background-color:#d6463c;background-blend-mode:multiply'],['timber','Timber','The front door, the shelves and the stairs.',''],['stone','Stone','The floor by the pool. Rough enough for wet feet.',''],['water','Water','One long pool. It carries the light into the living room.','']].map(([i,n,p,s])=>`<div class="mat" style="background-image:url(${PH[i]});${s}"><div><h3>${n}</h3><p>${p}</p></div></div>`).join('')}</section>`,
+visit:()=>`<section class="visit"><form onsubmit="return false"><h1>Visit</h1><fieldset><legend>Which day?</legend><div class="chips">${days.map(d=>`<button type="button" class="pill" data-day="${d}" aria-pressed="${d==V.day}">${d}</button>`).join('')}</div></fieldset><fieldset><legend>Which light?</legend><div class="chips">${HRS.map(h=>`<button type="button" class="pill" data-vh="${h}" aria-pressed="${h==V.h}">${at(h).clock}</button>`).join('')}</div><p style="margin-top:16px" id="light">${say(V.h)}</p></fieldset><button type="button" class="pill red" data-book><span id="when">${V.day}, ${at(V.h).clock}</span></button><p id="ok" role="status"></p></form><div class="view">${view()}</div></section>`};
+const view=()=>scene(at(V.h,1),{id:'visit',arc:1,box:'400 -110 600 1108',at:'class="vis"'}).replace('xMidYMid slice','xMidYMax slice');
+let vr=0;const slide=to=>{const from=V.h;V.h=to;const go=h=>{const x=V.h;V.h=h;const v=view();V.h=x;const el=$('.vis');if(el)morph(el,v)};cancelAnimationFrame(vr);if(still)return go(to);const t0=performance.now(),f=n=>{const u=Math.min(1,Math.max(0,(n-t0)/900));go(from+(to-from)*(1-(1-u)**3));if(u<1)vr=requestAnimationFrame(f)};vr=requestAnimationFrame(f)};
+function go(focus){cancelAnimationFrame(raf);const[a='',b]=location.hash.replace(/^#\/?/,'').split('/'),k=Object.hasOwn(pages,a)?a:'home';main.innerHTML=pages[k](b);document.body.className=k=='home'?'home':k=='plan'?'dark':'';
+ $$('nav a').forEach(x=>x.getAttribute('href')=='#/'+(k=='room'?'rooms':k)?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
+ document.title=({rooms:'Rooms · ',room:ROOMS[b]?ROOMS[b][0]+' · ':'',plan:'Plan · ',materials:'Materials · ',visit:'Visit · '}[k]||'')+'casa roja';
+ if(k=='home'){sun();if(!seen&&!still){hour=6.4;paint();glide(13,2600)}else paint();seen=1}
+ if(k=='plan')$$('.plan a').forEach(x=>x.onpointerenter=x.onfocus=()=>{const[n,h,p]=ROOMS[x.dataset.room];$('#note').innerHTML=`<h3>${n}, ${at(h).clock}</h3><p style="margin-top:10px">${p}</p>`});
+ if(focus){scrollTo(0,0);main.focus({preventScroll:true})}}
+addEventListener('hashchange',()=>go(1));
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,press=s=>$$(`[${s}]`).forEach(x=>x.setAttribute('aria-pressed',x==b));
+ if(d.rh){press('data-rh');$('.big').innerHTML=room(d.k,at(+d.rh))}
+ if(d.day){V.day=d.day;press('data-day')}if(d.vh){press('data-vh');$('#light').textContent=say(d.vh);slide(+d.vh)}
+ if(d.day||d.vh){$('#when').textContent=`${V.day}, ${at(V.h).clock}`;$('#ok').textContent=''}
+ if('book'in d)$('#ok').textContent=`This is a concept house, so nothing was booked. ${V.day} at ${at(V.h).clock} would have been lovely.`});
+go();
